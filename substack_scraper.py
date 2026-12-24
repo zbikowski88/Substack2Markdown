@@ -1031,11 +1031,10 @@ class BaseSubstackScraper(ABC):
 
         # Like count
         like_count_element = soup.select_one('div.like-button-container button div.label')
-        like_count = (
-            like_count_element.text.strip()
-            if like_count_element and like_count_element.text.strip().isdigit()
-            else "0"
-        )
+        # Counts of 1,000 or more are shown with thousands separators
+        like_count = like_count_element.text.strip().replace(",", "") if like_count_element else ""
+        if not like_count.isdigit():
+            like_count = "0"
 
         # Content
         content_element = soup.select_one("div.available-content")
