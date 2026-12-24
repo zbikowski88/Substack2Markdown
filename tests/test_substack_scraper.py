@@ -335,3 +335,31 @@ def test_clean_linked_images_preserves_youtube_thumbnail_links():
     )
 
     assert ss.clean_linked_images(md) == md
+
+
+@pytest.mark.parametrize(
+    "label, expected",
+    [
+        ("42", "42"),
+        ("1,366", "1366"),
+        ("1,234,567", "1234567"),
+        ("Like", "0"),
+        ("", "0"),
+    ],
+)
+def test_extract_post_data_parses_like_count(tmp_path, monkeypatch, label, expected):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(ss.BaseSubstackScraper, "get_all_post_urls", lambda self: [])
+    scraper = DummyScraper("https://example.substack.com", str(tmp_path / "md"), str(tmp_path / "html"))
+    soup = ss.BeautifulSoup(
+        '<h1 class="post-title">Title</h1>'
+        '<div class="like-button-container"><button>'
+        f'<div class="label">{label}</div></button></div>'
+        '<div class="available-content"><p>Body</p></div>',
+        "html.parser",
+    )
+
+    *_, like_count, md = scraper.extract_post_data(soup)
+
+    assert like_count == expected
+    assert f"**Likes:** {expected}\n" in md
